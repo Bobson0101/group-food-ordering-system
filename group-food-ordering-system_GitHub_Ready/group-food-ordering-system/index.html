@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>要吃什麼</title>
+    <link rel="stylesheet" href="style.css?v=24">
+    <style>
+        .icon-sprite {
+            position: absolute;
+            width: 0;
+            height: 0;
+            overflow: hidden;
+        }
+        .ui-icon {
+            width: 1.12em;
+            height: 1.12em;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vertical-align: -0.16em;
+            flex-shrink: 0;
+        }
+        h1 .ui-icon,
+        h2 .ui-icon,
+        h4 .ui-icon {
+            margin-right: 0.22em;
+        }
+        button .ui-icon {
+            margin-right: 0.28em;
+        }
+        .store-type {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            color: #3e5663;
+        }
+        .store-type .ui-icon {
+            width: 1.25em;
+            height: 1.25em;
+        }
+        .venue-block h3 .ui-icon,
+        #group-status .ui-icon,
+        .eyebrow .ui-icon {
+            margin-right: 0.25em;
+        }
+        #group-status.status-open {
+            color: #23774c;
+        }
+        #group-status.status-closed {
+            color: #b83e35;
+        }
+    </style>
+</head>
+<body>
+    <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <symbol id="icon-utensils" viewBox="0 0 24 24">
+            <path d="M4 3v7a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V3"/>
+            <path d="M7 3v19"/>
+            <path d="M20 3v19"/>
+            <path d="M20 3a4 4 0 0 0-4 4v5h4"/>
+        </symbol>
+        <symbol id="icon-megaphone" viewBox="0 0 24 24">
+            <path d="M3 11v3a2 2 0 0 0 2 2h3l2 5h3l-2-5 10 3V6L5 9a2 2 0 0 0-2 2Z"/>
+            <path d="M8 9v7"/>
+        </symbol>
+        <symbol id="icon-shopping-cart" viewBox="0 0 24 24">
+            <circle cx="8" cy="21" r="1"/>
+            <circle cx="19" cy="21" r="1"/>
+            <path d="M2 2h2l2.5 12a2 2 0 0 0 2 1.6h10a2 2 0 0 0 2-1.6L22 7H5"/>
+        </symbol>
+        <symbol id="icon-circle-check" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="m8 12 2.7 2.7L16 9"/>
+        </symbol>
+        <symbol id="icon-clipboard-list" viewBox="0 0 24 24">
+            <rect x="8" y="2" width="8" height="4" rx="1"/>
+            <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/>
+            <path d="M8 11h.01M8 16h.01M12 11h4M12 16h4"/>
+        </symbol>
+        <symbol id="icon-chart" viewBox="0 0 24 24">
+            <path d="M3 3v18h18"/>
+            <path d="M7 17v-5M12 17V8M17 17V5"/>
+        </symbol>
+        <symbol id="icon-file-down" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+            <path d="M14 2v6h6"/>
+            <path d="M12 11v7m-3-3 3 3 3-3"/>
+        </symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24">
+            <path d="M12 5v14M5 12h14"/>
+        </symbol>
+        <symbol id="icon-history" viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7"/>
+            <path d="M3 3v6h6"/>
+            <path d="M12 7v5l3 2"/>
+        </symbol>
+        <symbol id="icon-store" viewBox="0 0 24 24">
+            <path d="M4 10v11h16V10"/>
+            <path d="M3 10l2-7h14l2 7"/>
+            <path d="M3 10a3 3 0 0 0 5 1 3 3 0 0 0 4 0 3 3 0 0 0 4 0 3 3 0 0 0 5-1"/>
+            <path d="M9 21v-7h6v7"/>
+        </symbol>
+        <symbol id="icon-cup" viewBox="0 0 24 24">
+            <path d="M4 7h16l-1.5 14h-13L4 7Z"/>
+            <path d="M3 7h18"/>
+            <path d="M8 3h9"/>
+            <path d="m14 7 3-6"/>
+        </symbol>
+        <symbol id="icon-status-dot" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>
+        </symbol>
+    </svg>
+    <header>
+        <h1><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-utensils"></use></svg> 要吃什麼?</h1>
+        <p>共用餐廳菜單・餐廳與飲料同時訂・跨裝置即時統整</p>
+    </header>
+
+    <main>
+        <p id="statusText" role="status">正在連接 Firebase...</p>
+
+        <section id="active-groups-section" class="panel">
+            <div class="section-title">
+                <div>
+                    <h2><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-megaphone"></use></svg> 目前開放訂餐</h2>
+                    <p>首頁預設加入最新公開的訂餐團；多團同時開放時，請核對店家及團號，也可自行切換。</p>
+                </div>
+                <button id="showDirectoryBtn" class="secondary" type="button">查看訂餐團清單</button>
+            </div>
+            <div id="active-group-list" class="card-grid"><p class="muted">正在搜尋開放中的訂餐團…</p></div>
+            <button id="lastGroupBtn" type="button" class="secondary" hidden>回到上次的訂餐團</button>
+        </section>
+
+        <section id="group-area" class="panel" hidden>
+            <h2 id="group-title"></h2>
+            <p id="group-code" class="group-code"></p>
+            <p id="group-sync" class="sync-note">正在載入此團的訂單…</p>
+            <p id="group-status"></p>
+            <div class="actions">
+                <button id="copyLinkBtn" type="button">複製訂餐連結</button>
+                <button id="publishGroupBtn" type="button" class="secondary" hidden>將本團公開給網站訪客</button>
+                <button id="editMenuBtn" type="button" class="secondary" hidden>管理本團菜單</button>
+                <button id="closeGroupBtn" type="button" class="secondary" hidden>結束訂餐</button>
+                <button id="retryArchiveBtn" type="button" class="secondary" hidden>補存本次結單歷史</button>
+                <button id="clearOrdersBtn" type="button" class="danger" hidden>清空團體訂單</button>
+                <button id="exportOrdersBtn" type="button" class="secondary" hidden>匯出 CSV 訂單</button>
+            </div>
+            <p id="archive-status" class="archive-status" hidden></p>
+            <p class="muted small">「管理本團菜單」只修改目前這個訂餐團；永久菜單請在上方「我的永久餐廳菜單」修改。</p>
+
+            <div id="group-menu-editor" class="editor" hidden>
+                <h3>管理本團菜單</h3>
+                <div id="group-menu-editor-content"></div>
+                <div class="actions">
+                    <button id="saveGroupMenuBtn" type="button">儲存本團菜單</button>
+                    <button id="cancelGroupMenuBtn" type="button" class="secondary">取消</button>
+                </div>
+            </div>
+
+            <hr>
+            <h2>選擇餐點與飲料</h2>
+            <div id="menu-list"></div>
+
+            <div id="drink-customizer" class="editor" hidden>
+                <h3>自訂飲料</h3>
+                <div class="selection-grid">
+                    <label>飲料品項<select id="drinkProductSelect"></select></label>
+                    <label>杯型<select id="drinkSizeSelect"></select></label>
+                    <label>甜度<select id="drinkSugarSelect"></select></label>
+                    <label>冰量<select id="drinkIceSelect"></select></label>
+                </div>
+                <h4>加料（可複選）</h4>
+                <div id="drink-toppings" class="check-grid"></div>
+                <div class="selection-grid">
+                    <label>數量<input id="drinkQuantity" type="number" min="1" max="99" value="1"></label>
+                    <label>備註<input id="drinkNote" type="text" maxlength="80" placeholder="例如：糖漿另外放"></label>
+                </div>
+                <h3 id="drinkPricePreview">單杯 $0，共 $0</h3>
+                <div class="actions">
+                    <button id="confirmDrinkBtn" type="button">加入購物車</button>
+                    <button id="cancelDrinkBtn" type="button" class="secondary">取消</button>
+                </div>
+            </div>
+
+            <hr>
+            <h2><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-shopping-cart"></use></svg> 我的購物車</h2>
+            <ul id="cart-list" class="simple-list"></ul>
+            <h3 id="totalPrice">個人總金額：$0</h3>
+
+            <h2>填寫點餐資訊</h2>
+            <div id="submit-area" class="actions">
+                <input id="customerName" type="text" maxlength="30" placeholder="請輸入你的姓名">
+                <button id="submitOrderBtn" type="button">送出我的訂單</button>
+                <button id="cancelEditBtn" type="button" class="secondary" hidden>取消修改</button>
+            </div>
+
+            <p id="order-feedback" class="order-feedback" role="status" hidden></p>
+            <section id="my-orders" class="my-orders-section">
+                <h2><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-circle-check"></use></svg> 這個帳號的已送出訂單</h2>
+                <p class="muted small">此處只顯示目前瀏覽器登入帳號送出的訂單。不同手機使用不同匿名帳號，請在下方「訂單紀錄」查看彼此的訂單。</p>
+                <ul id="my-order-list" class="simple-list"></ul>
+            </section>
+
+            <hr>
+            <h2><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-clipboard-list"></use></svg> 訂單紀錄（即時同步）</h2>
+            <p class="muted small">不同裝置只要加入相同團號，這裡就會顯示全部已送出的訂單。重新整理仍可讀取。</p>
+            <ul id="order-list" class="simple-list"></ul>
+
+            <h2><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-chart"></use></svg> 餐點數量統整</h2>
+            <div id="dish-summary"></div>
+            <h3 id="groupTotal">團體總金額：$0</h3>
+        </section>
+
+        <section id="catalog-section" class="panel">
+            <div class="section-title">
+                <div>
+                    <h2>共用永久餐廳菜單</h2>
+                    <p>所有登入訪客都能看到並選用餐廳，只有建立者能修改或刪除。修改永久菜單不會直接更改已建立訂餐團的菜單。</p>
+                </div>
+                <div class="actions import-header-actions">
+                    <button id="importRestaurantBtn" type="button" class="secondary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-file-down"></use></svg> 匯入 JSON 菜單</button>
+                    <button id="newRestaurantBtn" type="button"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg> 新增餐廳</button>
+                </div>
+            </div>
+            <div id="restaurant-library" class="card-grid"></div>
+            <div id="catalog-editor" class="editor" hidden>
+                <h3 id="catalog-editor-title">新增餐廳</h3>
+                <div class="menu-import-panel">
+                    <h4><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-file-down"></use></svg> 快速匯入 JSON 菜單</h4>
+                    <p class="muted small">最多支援 120 個品項，單價可用 0.5 元。選擇菜單 JSON 後，系統會先讀取並顯示品項與價格。確認無誤，還要點下方「儲存永久菜單」，才會存入 Firebase。</p>
+                    <label for="restaurantJsonFile">選擇 JSON 菜單檔案</label>
+                    <input id="restaurantJsonFile" type="file" accept=".json,application/json">
+                    <p id="menu-import-feedback" class="import-feedback" role="status" hidden></p>
+                    <details id="menu-import-preview" class="import-preview" hidden>
+                        <summary id="menu-import-preview-title">匯入預覽</summary>
+                        <div id="menu-import-preview-content"></div>
+                    </details>
+                </div>
+                <p class="muted small">新增或編輯菜單時，可使用每個品項旁的「↑ 上移」「↓ 下移」「移至序號」安排顯示位置。調整後按「儲存永久菜單」才會寫入 Firebase。</p>
+                <div id="catalog-editor-content"></div>
+                <div class="actions">
+                    <button id="saveRestaurantBtn" type="button">儲存永久菜單</button>
+                    <button id="cancelRestaurantBtn" type="button" class="secondary">取消</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="create-area" class="panel">
+            <h2>建立訂餐團</h2>
+            <p>可以只選一家，也可以同時選擇一家餐廳＋一家飲料店。</p>
+            <div class="selection-grid">
+                <label>餐廳（可不選）
+                    <select id="mealRestaurantSelect"><option value="">不選餐廳</option></select>
+                </label>
+                <label>飲料店（可不選）
+                    <select id="drinkRestaurantSelect"><option value="">不選飲料店</option></select>
+                </label>
+            </div>
+            <div class="actions">
+                <button id="createGroupBtn" type="button" disabled>建立訂餐團</button>
+            </div>
+        </section>
+
+        <section id="history-section" class="panel" hidden>
+            <div class="section-title">
+                <div>
+                    <h2><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#icon-history"></use></svg> 我的歷史訂單</h2>
+                    <p>結束訂餐後自動保存結單時間與所有明細；重新開放再結單會留下另一筆紀錄。</p>
+                </div>
+            </div>
+            <div id="history-list" class="history-list"></div>
+        </section>
+
+
+    </main>
+
+    <script type="module" src="script.js?v=24.1"></script>
+</body>
+</html>

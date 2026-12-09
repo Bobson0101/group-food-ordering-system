@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownerOfGroup(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid;
+    }
+
+    function groupOpen(groupId) {
+      return get(/databases/$(database)/documents/groups/$(groupId)).data.status == 'open';
+    }
+
+    function groupHasHistory(groupId) {
+      let groupData = get(/databases/$(database)/documents/groups/$(groupId)).data;
+      return ('archiveId' in groupData)
+        && exists(/databases/$(database)/documents/users/$(groupData.ownerUid)/histories/$(groupData.archiveId));
+    }
+
+    function validName(name, maxLength) {
+      return name is string && name.size() > 0 && name.size() <= maxLength;
+    }
+
+    function validMenu(menu) {
+      return menu is list && menu.size() > 0 && menu.size() <= 120;
+    }
+
+    function validVenue(venue) {
+      return venue is map
+        && venue.keys().hasAll([
+          'id', 'restaurantId', 'name', 'kind', 'menu',
+          'sizes', 'toppings', 'sugarLevels', 'iceLevels'
+        ])
+        && venue.keys().hasOnly([
+          'id', 'restaurantId', 'name', 'kind', 'menu',
+          'sizes', 'toppings', 'sugarLevels', 'iceLevels'
+        ])
+        && validName(venue.id, 100)
+        && validName(venue.restaurantId, 100)
+        && validName(venue.name, 60)
+        && venue.kind in ['meal', 'drink']
+        && validMenu(venue.menu)
+        && venue.sizes is list && venue.sizes.size() <= 12
+        && venue.toppings is list && venue.toppings.size() <= 12
+        && venue.sugarLevels is list && venue.sugarLevels.size() <= 10
+        && venue.iceLevels is list && venue.iceLevels.size() <= 10;
+    }
+
+    function validVenues(venues) {
+      return venues is list
+        && venues.size() >= 1 && venues.size() <= 2
+        && validVenue(venues[0])
+        && (venues.size() == 1 || (
+          validVenue(venues[1])
+          && venues[0].kind != venues[1].kind
+        ));
+    }
+
+    function validRestaurant(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'name', 'kind', 'menu', 'sizes',
+          'toppings', 'sugarLevels', 'iceLevels', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'name', 'kind', 'menu', 'sizes',
+          'toppings', 'sugarLevels', 'iceLevels', 'createdAt', 'updatedAt'
+        ])
+        && validName(data.ownerUid, 128)
+        && validName(data.name, 60)
+        && data.kind in ['meal', 'drink']
+        && validMenu(data.menu)
+        && data.sizes is list && data.sizes.size() <= 12
+        && data.toppings is list && data.toppings.size() <= 12
+        && data.sugarLevels is list && data.sugarLevels.size() <= 10
+        && data.iceLevels is list && data.iceLevels.size() <= 10;
+    }
+
+    function validPublicGroup(data, groupId) {
+      return data.keys().hasAll(['groupId', 'ownerUid', 'venueNames', 'publishedAt'])
+        && data.keys().hasOnly(['groupId', 'ownerUid', 'venueNames', 'publishedAt'])
+        && data.groupId == groupId
+        && data.ownerUid == request.auth.uid
+        && data.venueNames is list
+        && data.venueNames.size() >= 1
+        && data.venueNames.size() <= 2
+        && data.venueNames[0] is string
+        && data.venueNames[0].size() > 0
+        && data.venueNames[0].size() <= 60
+        && (data.venueNames.size() == 1 || (
+          data.venueNames[1] is string
+          && data.venueNames[1].size() > 0
+          && data.venueNames[1].size() <= 60
+        ))
+        && data.publishedAt == request.time;
+    }
+
+    match /activeGroups/{groupId} {
+      allow get, list: if signedIn();
+
+      allow create: if signedIn()
+        && validPublicGroup(request.resource.data, groupId)
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.status == 'open';
+
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && validPublicGroup(request.resource.data, groupId)
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.status == 'open';
+
+      allow delete: if signedIn()
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /restaurants/{restaurantId} {
+      allow get, list: if signedIn();
+
+      allow create: if signedIn()
+        && validRestaurant(request.resource.data)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'menu', 'sizes', 'toppings', 'sugarLevels', 'iceLevels', 'updatedAt'])
+        && validRestaurant(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{userId}/histories/{archiveId} {
+      allow get, list: if signedIn() && request.auth.uid == userId;
+
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'ownerUid', 'groupId', 'venues', 'orders',
+          'grandTotal', 'totalQuantity', 'venueTotals', 'closedAt', 'savedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'groupId', 'venues', 'orders',
+          'grandTotal', 'totalQuantity', 'venueTotals', 'closedAt', 'savedAt'
+        ])
+        && request.resource.data.ownerUid == userId
+        && request.resource.data.groupId is string
+        && request.resource.data.groupId.size() == 20
+        && get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.ownerUid == userId
+        && get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.status == 'closed'
+        && get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.archiveId == archiveId
+        && get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.closedAt == request.resource.data.closedAt
+        && request.resource.data.savedAt == request.time
+        && validVenues(request.resource.data.venues)
+        && request.resource.data.orders is list
+        && request.resource.data.orders.size() <= 250
+        && (request.resource.data.grandTotal is int || request.resource.data.grandTotal is float)
+        && request.resource.data.grandTotal >= 0
+        && request.resource.data.totalQuantity is int
+        && request.resource.data.totalQuantity >= 0
+        && request.resource.data.venueTotals is list
+        && request.resource.data.venueTotals.size() <= 2;
+
+      allow update, delete: if false;
+    }
+
+    match /groups/{groupId} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt == request.time
+        && (
+          (
+            request.resource.data.keys().hasOnly(['ownerUid', 'status', 'createdAt', 'venues'])
+            && request.resource.data.keys().hasAll(['ownerUid', 'status', 'createdAt', 'venues'])
+            && validVenues(request.resource.data.venues)
+          )
+          ||
+          (
+            request.resource.data.keys().hasAll(['restaurantId', 'restaurantName', 'ownerUid', 'status', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['restaurantId', 'restaurantName', 'menu', 'ownerUid', 'status', 'createdAt'])
+            && validName(request.resource.data.restaurantName, 60)
+            && (
+              (request.resource.data.restaurantId in [1, 2, 3] && !('menu' in request.resource.data))
+              ||
+              (request.resource.data.restaurantId == 0 && 'menu' in request.resource.data && validMenu(request.resource.data.menu))
+            )
+          )
+        );
+
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.ownerUid
+        && (
+          (
+            resource.data.status == 'open'
+            && request.resource.data.status == 'closed'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'archiveId', 'closedAt'])
+            && request.resource.data.archiveId is string
+            && request.resource.data.archiveId.size() == 20
+            && (!('archiveId' in resource.data) || request.resource.data.archiveId != resource.data.archiveId)
+            && request.resource.data.closedAt == request.time
+          )
+          ||
+          (
+            resource.data.status == 'closed'
+            && request.resource.data.status == 'open'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && (!('archiveId' in resource.data) || groupHasHistory(groupId))
+          )
+          ||
+          (
+            resource.data.status == 'open'
+            && request.resource.data.status == 'open'
+            && (
+              (
+                'venues' in resource.data
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['venues'])
+                && validVenues(request.resource.data.venues)
+              )
+              ||
+              (
+                !('venues' in resource.data)
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['restaurantName', 'menu'])
+                && validName(request.resource.data.restaurantName, 60)
+                && (!('menu' in request.resource.data) || validMenu(request.resource.data.menu))
+              )
+            )
+          )
+        );
+
+      allow delete: if false;
+
+      match /orders/{orderId} {
+        allow get, list: if signedIn();
+
+        allow create: if signedIn()
+          && groupOpen(groupId)
+          && request.resource.data.keys().hasAll(['uid', 'name', 'items', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'items', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && validName(request.resource.data.name, 30)
+          && request.resource.data.items is list
+          && request.resource.data.items.size() > 0
+          && request.resource.data.items.size() <= 20
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if signedIn()
+          && groupOpen(groupId)
+          && request.auth.uid == resource.data.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'items'])
+          && validName(request.resource.data.name, 30)
+          && request.resource.data.items is list
+          && request.resource.data.items.size() > 0
+          && request.resource.data.items.size() <= 20;
+
+        allow delete: if signedIn()
+          && (
+            (ownerOfGroup(groupId) && (groupOpen(groupId) || groupHasHistory(groupId)))
+            || (resource.data.uid == request.auth.uid && groupOpen(groupId))
+          );
+      }
+    }
+  }
+}
